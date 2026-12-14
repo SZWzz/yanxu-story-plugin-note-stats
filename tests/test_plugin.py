@@ -46,3 +46,21 @@ def test_calculate_route_is_the_only_http_surface():
 
     assert response.status_code == 200
     assert response.json()["stats"]["words"] == 2
+
+
+def test_manuscript_health_finds_long_paragraphs_and_dialogue(tmp_path):
+    notes = tmp_path / "notes"
+    notes.mkdir()
+    (notes / "chapter.md").write_text(
+        "# Chapter\n\n" + "字" * 260 + "\n\n“对白。”\n",
+        encoding="utf-8",
+    )
+    plugin = _plugin()
+    plugin.notes_dir = notes
+
+    result = plugin.manuscript_health({"limit": 5})
+
+    assert result["summary"]["notes"] == 1
+    assert result["issues"][0]["code"] == "long_paragraph"
+    assert result["issues"][0]["path"] == "chapter.md"
+    assert result["chapters"][0]["dialogue_ratio"] > 0

@@ -9,6 +9,7 @@ plugin intentionally has no page: it is a headless analysis surface.
 import logging
 import math
 import re
+from pathlib import Path
 
 from fastapi import APIRouter
 
@@ -165,8 +166,12 @@ class Plugin:
         return total, completed
 
     def get_tools(self):
-        """Agent tools: text metrics and a bounded story overview."""
-        return {"count_words": self.count_words, "story_overview": self.story_overview}
+        """Agent tools: text metrics, a story overview, and a manuscript health scan."""
+        return {
+            "count_words": self.count_words,
+            "story_overview": self.story_overview,
+            "manuscript_health": self.manuscript_health,
+        }
 
     def count_words(self, args):
         stats = self.calculate_stats(str(args.get("text") or ""))
@@ -183,6 +188,60 @@ class Plugin:
             "project_id": snapshot.get("project_id"),
             "entities": len(snapshot.get("entities") or []),
             "chapters": len(snapshot.get("chapters") or []),
+        }
+
+    def manuscript_health(self, args):
+        """Scan the current project's notes and return actionable issues.
+
+        The host mounts the project notes read-only for tools that ask for
+        ``notes:read``; this method never writes.
+        """
+        limit = min(max(int((args or {}).get("limit", 20) or 20), 1), 100)
+        notes = []
+        issues = []
+        total_words = 0
+        for path in sorted(Path(self.notes_dir).rglob("*.md")):
+            if any(part.startswith(".") for part in path.parts):
+                continue
+            try:
+                if path.stat().st_size > 1_000_000:
+                    continue
+                content = path.read_text(encoding="utf-8")
+            except OSError:
+                continue
+            relative = path.relative_to(self.notes_dir).as_posix()
+            stats = self.calculate_stats(content)
+            total_words += stats["words"]
+            paragraphs = [block.strip() for block in re.split(r"\n\s*\n", content) if block.strip()]
+            long_paragraphs = [
+                (index + 1, len(block))
+                for index, block in enumerate(paragraphs)
+                if len(block) > 220
+            ]
+            dialogue_chars = sum(len(match) for match in re.findall(r"[“「][^”」]*[”」]", content))
+            notes.append({
+                "path": relative,
+                "words": stats["words"],
+                "paragraphs": len(paragraphs),
+                "dialogue_ratio": round(dialogue_chars / max(stats["characters"], 1), 2),
+                "tasks": stats["tasks"],
+            })
+            for line_number, length in long_paragraphs[:3]:
+                issues.append({
+                    "code": "long_paragraph",
+                    "path": relative,
+                    "line": line_number,
+                    "message": f"第 {line_number} 段 {length} 字，超过 220 字，考虑拆分。",
+                })
+        issues.sort(key=lambda issue: (-int(issue["message"].split("段 ")[1].split(" 字")[0]), issue["path"]))
+        return {
+            "summary": {
+                "notes": len(notes),
+                "words": total_words,
+                "issues": len(issues),
+            },
+            "issues": issues[:limit],
+            "chapters": notes,
         }
 
     def on_note_save(self, note_path: str, content: str) -> str | None:

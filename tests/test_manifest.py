@@ -10,7 +10,8 @@ def test_manifest_is_headless_official_and_read_only():
     assert manifest["publisher"] == "Yanxu Story"
     assert manifest["marketplace"]["official"] is True
     assert "ui:pages" not in manifest["permissions"]
+    assert "notes:read" in manifest["permissions"]
     assert "pages" not in manifest.get("contributes", {})
     tools = manifest["contributes"]["tools"]
-    assert {tool["name"] for tool in tools} == {"count_words", "story_overview"}
+    assert {tool["name"] for tool in tools} == {"count_words", "story_overview", "manuscript_health"}
     assert all(tool["access"] == "read" for tool in tools)
