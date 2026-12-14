@@ -40,6 +40,7 @@ class Plugin:
         """Swap the module logger for the per-plugin one the host provides."""
         global logger
         logger = ctx.logger
+        self.notes_dir = ctx.notes_dir
 
     def get_routes(self) -> APIRouter:
         """Expose /api/plugins/note_stats/calculate."""

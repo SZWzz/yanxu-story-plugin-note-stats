@@ -2,7 +2,7 @@
   "schema": 2,
   "id": "note_stats",
   "name": "Note Statistics",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "entry": "plugin.main:Plugin",
   "publisher": "Yanxu Story",
   "description": "Headless note metrics and two read-only Agent tools for Yanxu Story.",
