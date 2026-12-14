@@ -1,0 +1,55 @@
+{
+  "schema": 2,
+  "id": "note_stats",
+  "name": "Note Statistics",
+  "version": "1.0.0",
+  "entry": "plugin.main:Plugin",
+  "publisher": "Yanxu Story",
+  "description": "Headless note metrics and two read-only Agent tools for Yanxu Story.",
+  "permissions": [
+    "log",
+    "agent:tools",
+    "story:read"
+  ],
+  "python": ">=3.11",
+  "marketplace": {
+    "categories": ["writing", "analysis"],
+    "license": "MIT",
+    "min_app_version": "0.6.3",
+    "official": true,
+    "summary": "Counts, reading time, and a bounded story overview, without a UI."
+  },
+  "contributes": {
+    "tools": [
+      {
+        "name": "count_words",
+        "title": "Count words",
+        "description": "Count words, sentences, characters, and reading time for supplied text.",
+        "input_schema": {
+          "type": "object",
+          "properties": {
+            "text": {"type": "string", "description": "Text to measure"}
+          },
+          "required": ["text"],
+          "additionalProperties": false
+        },
+        "access": "read",
+        "risk": "low",
+        "timeout_seconds": 5
+      },
+      {
+        "name": "story_overview",
+        "title": "Story overview",
+        "description": "Return the current project's entity and chapter counts (read-only).",
+        "input_schema": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        },
+        "access": "read",
+        "risk": "low",
+        "timeout_seconds": 5
+      }
+    ]
+  }
+}
